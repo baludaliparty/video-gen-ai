@@ -1,0 +1,65 @@
+
+
+"use client";
+
+import { useState } from "react";
+
+export default function Home() {
+  const [prompt, setPrompt] = useState("");
+  const [video, setVideo] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  async function generateVideo() {
+    if (!prompt.trim()) {
+      alert("Enter a video description");
+      return;
+    }
+
+    setLoading(true);
+    setVideo("");
+
+    try {
+      const response = await fetch("/api/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ prompt })
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) throw new Error(result.error);
+
+      setVideo(result.videoUrl);
+    } catch (error) {
+      alert(error instanceof Error ? error.message : "Generation failed");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <main style={{ padding: 40, maxWidth: 800, margin: "auto" }}>
+      <h1>VideoGen AI</h1>
+      <h2>Turn your ideas into videos</h2>
+
+      <textarea
+        placeholder="Describe the video you want..."
+        value={prompt}
+        onChange={(e) => setPrompt(e.target.value)}
+        style={{ width: "100%", height: 130, padding: 15 }}
+      />
+
+      <button onClick={generateVideo} disabled={loading}>
+        {loading ? "Generating..." : "Generate Video"}
+      </button>
+
+      {video && (
+        <div>
+          <h3>Your Video</h3>
+          <video src={video} controls width="100%" />
+          <a href={video} target="_blank">Download Video</a>
+        </div>
+      )}
+    </main>
+  );
+}
